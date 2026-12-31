@@ -56,6 +56,8 @@ FICHIERS['index.html'] = r'''<!DOCTYPE html>
     <span style="display:flex;gap:8px;flex:none"><button type="button" id="mute" aria-label="Mute"></button><button type="button" id="libb" data-lib aria-label="My songs"></button></span>
   </div>
   <div id="scroll" tabindex="0" aria-label="Song feed"><div id="list"></div><div id="yt" hidden><div id="ytin"></div></div></div>
+  <button type="button" id="son" hidden>Tap for sound</button>
+  <form id="adj"><div id="adjc"></div><label class="sr" for="qa">Add a detail to this feed</label><input id="qa" maxlength="120" autocomplete="off" enterkeyhint="go" placeholder="Make it… more guitar, in French"><button type="button" id="adjm" aria-label="Say a detail"></button><button aria-label="Apply this detail"></button></form>
   <div class="saut"><button type="button" id="prec" aria-label="Previous song"></button><button type="button" id="suiv" aria-label="Next song"></button></div>
 </section>
 <dialog id="lib" aria-labelledby="lh"><header><h2 id="lh">My songs</h2><button type="button" id="libx" aria-label="Close"></button></header><div id="libc"></div></dialog>
@@ -119,12 +121,12 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .card canvas{position:absolute;inset:0;width:100%;height:100%}
 .card .tap{position:absolute;inset:0;width:100%;height:100%;outline-offset:-8px}
 .cover{position:absolute;left:50%;top:38%;translate:-50% -50%;width:min(62vw,40vh,440px);aspect-ratio:1;object-fit:cover;border-radius:14px;box-shadow:0 18px 0 -6px color-mix(in srgb,var(--c3) 22%,transparent);pointer-events:none}
-.info{position:absolute;left:max(5vw,18px);right:96px;bottom:calc(44px + var(--pb));max-width:620px;pointer-events:none}
+.info{position:absolute;left:max(5vw,18px);right:96px;bottom:calc(108px + var(--pb));max-width:620px;pointer-events:none}
 .info h2{font-size:clamp(30px,5.4vw,54px);line-height:1.02;letter-spacing:-.025em;font-weight:900;margin:0 0 6px;text-wrap:balance;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.08em}
 .info p{margin:0;font-size:17px}.info .by{font-weight:700}
 .info .why{font-size:15px;margin-top:8px}
 .info a{pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 18px;border-radius:22px;background:var(--c3);color:var(--c0);font-weight:700;text-decoration:none;white-space:nowrap}
-.rail{position:absolute;right:max(1.6vw,10px);bottom:calc(44px + var(--pb));display:grid;gap:10px;justify-items:center}
+.rail{position:absolute;right:max(1.6vw,10px);bottom:calc(108px + var(--pb));display:grid;gap:10px;justify-items:center}
 .rail button{display:grid;justify-items:center;gap:3px;font-size:13px;font-weight:500;width:72px;line-height:1.1}
 .rail span{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--c3);color:var(--c0);box-shadow:0 0 0 4px var(--c0);transition:scale .15s}
 .rail b{font-weight:500;background:var(--c0);border-radius:8px;padding:2px 5px}
@@ -168,6 +170,17 @@ dialog li>button:last-child{width:44px;height:44px;display:grid;place-items:cent
 dialog p{padding:0 22px 22px;margin:0}
 @media(max-height:560px){.rail{gap:4px}.rail span{width:40px;height:40px}.rail button{font-size:0}}
 
+/* champ « préciser » */
+#adj{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(44px + var(--pb));max-width:520px;margin:auto;height:50px;display:flex;align-items:center;background:var(--ink);color:var(--paper);border-radius:25px;padding:0 4px 0 18px;transition:opacity .15s}
+#adj input{flex:1;height:100%;border:0;background:none;outline:0;font-size:16px;font-weight:500;width:100%;text-overflow:ellipsis}#adj input::placeholder{color:#d9bfcb;opacity:1}
+#adj>button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+#adj:focus-within{outline:3px solid var(--paper)}#adj :focus-visible{outline-color:var(--paper)}#adj input:focus-visible{outline:0}
+#adj.on{background:var(--red);color:#fff}#adj.on input::placeholder{color:#fff}
+#adjc{position:absolute;left:0;right:0;bottom:60px;display:none;gap:8px;flex-wrap:wrap}#adj:focus-within #adjc{display:flex}
+#adjc button{min-height:44px;padding:8px 16px;border-radius:22px;background:var(--pink);color:var(--ink);font-weight:500}
+#feed.seek #adj{opacity:0}
+#son{position:absolute;z-index:4;left:50%;top:calc(72px + var(--pt));translate:-50% 0;min-height:48px;padding:0 24px;border-radius:24px;background:var(--paper);color:var(--ink);font-weight:700;white-space:nowrap}
+@media(max-height:720px){.rail{gap:6px}.rail span{width:44px;height:44px}.rail b{display:none}}
 /* lecteur YouTube : un seul, posé sur la carte active, jamais recouvert */
 #scroll{position:relative}#list{height:100%}
 .video,#yt{position:absolute;left:50%;transform:translateX(-50%);width:min(94vw,66vh,820px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
@@ -241,7 +254,7 @@ FICHIERS['app.js'] = r''''use strict';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const https=u=>String(u||'').startsWith('https://')?String(u):'';
-const P={heart:'M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z',down:'M4 8c3 0 3 8 6.5 8S14 11 20 11',up:'M3 15l4-8 4 11 4-14 3 9h3',no:'M6 6l12 12M18 6L6 18',play:'M8 5l11 7-11 7z',back:'M15 5l-7 7 7 7',go:'M5 12h14M13 6l6 6-6 6',vol:'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',mut:'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'};
+const P={heart:'M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1z',down:'M4 8c3 0 3 8 6.5 8S14 11 20 11',up:'M3 15l4-8 4 11 4-14 3 9h3',no:'M6 6l12 12M18 6L6 18',mic:'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4',play:'M8 5l11 7-11 7z',back:'M15 5l-7 7 7 7',go:'M5 12h14M13 6l6 6-6 6',vol:'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',mut:'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let toastT;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),4000)};
@@ -256,7 +269,7 @@ function demander(genre,x,surReponse){const id=Date.now().toString(36)+Math.rand
   poster('streamlit:setComponentValue',{dataType:'json',value:{id,genre,...x}})}
 function recevoir(r){if(!r||!attente||r.id!==attente.id)return;clearTimeout(minuteur);const a=attente;attente=null;a.surReponse(r)}
 addEventListener('message',e=>{if(e.source!==window.parent||e.data?.type!=='streamlit:render')return;
-  const a=e.data.args||{};if(a.config){config=a.config;noter()}recevoir(a.reponse)});
+  const a=e.data.args||{};if(a.config){config=a.config;noter();if(config.youtube)chargerYT().catch(()=>{})}recevoir(a.reponse)});
 
 /* ---------- Mémoire du navigateur ---------- */
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('fredon2.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('fredon2.'+k,JSON.stringify(v))}catch{}}};
@@ -276,31 +289,43 @@ const lecteur={
     placerYT();$('yt').hidden=false;
     try{await chargerYT()}catch{if(j==jeton){toast('The YouTube player is blocked by your network or an extension.');etatLecture(false)}return}
     if(j!=jeton)return;
-    if(yt?.loadVideoById)yt.loadVideoById(t.id);
+    if(yt?.loadVideoById){yt.loadVideoById(t.id);surveiller()}
     else if(!yt)yt=new YT.Player('ytin',{videoId:t.id,playerVars:{autoplay:1,playsinline:1,rel:0,origin:location.origin,hl:'en'},events:{
-      onReady:()=>{if(muet)yt.mute();const c=cartes[cur];if(c?.t.source=='youtube'&&c.t.id!=t.id)yt.loadVideoById(c.t.id);else yt.playVideo()},
-      onStateChange:e=>{if(cartes[cur]?.t.source!='youtube')return;if(e.data==1)etatLecture(true);else if(e.data==2)etatLecture(false);else if(e.data==0)aller(1)},
-      onAutoplayBlocked:()=>etatLecture(false),
+      onReady:()=>{if(muet)yt.mute();surveiller();const c=cartes[cur];if(c?.t.source=='youtube'&&c.t.id!=t.id)yt.loadVideoById(c.t.id);else yt.playVideo()},
+      onStateChange:e=>{if(cartes[cur]?.t.source!='youtube')return;if(e.data==1)etatLecture(true);else if(e.data==2){if(performance.now()-essai<900)sansSon(true);else etatLecture(false)}else if(e.data==0)aller(1)},
+      onAutoplayBlocked:()=>sansSon(),
       onError:()=>{if(cartes[cur]?.t.source=='youtube')etatLecture(false,true)}}});
   },
   bascule(){const c=cartes[cur];if(!c)return;if(c.t.source=='audius'){if(audio.paused){audio.play().catch(()=>{});etatLecture(true)}else{audio.pause();etatLecture(false)}}
     else if(joue)yt?.pauseVideo?.();else yt?.playVideo?.()},
+  /* pendant le clic : débloque le son du lecteur audio et prépare celui de YouTube */
+  amorcer(){if(config.youtube)chargerYT().catch(()=>{});if(!audio.src){audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';audio.play().catch(()=>{})}},
   avancer(t,s){if(t.source=='audius'){try{audio.currentTime=s}catch{}}else yt?.seekTo?.(s,true)},
-  stop(){jeton++;joue=false;audio.pause();try{yt?.stopVideo?.()}catch{}$('yt').hidden=true},
+  stop(){jeton++;joue=false;audio.pause();try{yt?.stopVideo?.()}catch{}clearTimeout(garde);$('son').hidden=true;$('yt').hidden=true},
   muet(){muet=!muet;audio.muted=muet;muet?yt?.mute?.():yt?.unMute?.();return muet},
   temps(t){if(t.source=='audius')return[audio.currentTime||0,audio.duration||t.duree];return[yt?.getCurrentTime?.()||0,yt?.getDuration?.()||t.duree]}
 };
-audio.onended=()=>aller(1);audio.onerror=()=>{if(cartes[cur]?.t.source=='audius'&&audio.src)etatLecture(false,true)};
-let rates=0;audio.onplaying=()=>etatLecture(true);
+/* Certains navigateurs (Safari surtout) interdisent de lancer une vidéo avec le son.
+   Dans ce cas elle démarre quand même, muette, et le son revient au premier toucher. */
+let coupe=false,refus=false,essai=-9999,rendu=-9999,garde;
+function sansSon(refuse){if(cartes[cur]?.t.source!='youtube'||!yt?.mute)return;if(refuse)refus=true;coupe=true;essai=-9999;yt.mute();yt.playVideo();
+  if(!muet){$('son').textContent=refus?'Tap the video for sound':'Tap for sound';$('son').hidden=false}}
+function surveiller(){clearTimeout(garde);garde=setTimeout(()=>{const e=yt?.getPlayerState?.();if(!coupe&&joue&&cartes[cur]?.t.source=='youtube'&&(e==-1||e==5)&&!(yt.getCurrentTime()>0))sansSon()},4000)}
+function rendreSon(){if(!coupe||refus)return;coupe=false;$('son').hidden=true;if(muet)return;essai=rendu=performance.now();yt.unMute();yt.setVolume?.(100)}
+addEventListener('click',e=>{if(!e.target.closest?.('#mute'))rendreSon()},true);
+addEventListener('touchend',e=>{if(!e.target.closest?.('#mute'))rendreSon()},true);
+setInterval(()=>{if(coupe&&yt?.isMuted&&!yt.isMuted()){coupe=refus=false;$('son').hidden=true}},500);
+audio.onended=()=>{if(cartes[cur]?.t.source=='audius')aller(1)};audio.onerror=()=>{if(cartes[cur]?.t.source=='audius'&&audio.src)etatLecture(false,true)};
+let rates=0;audio.onplaying=()=>{if(cartes[cur]?.t.source=='audius')etatLecture(true)};
 function etatLecture(oui,casse){joue=oui;const c=cartes[cur];if(!c)return;c.el.classList.toggle('paused',!oui&&!casse);
   if(oui)rates=0;
   if(casse){if(++rates>4){c.el.classList.add('paused');toast('No song will start. Check your connection or your ad blocker.');return}toast('This song isn’t available here, skipping.');setTimeout(()=>cartes[cur]==c&&aller(1),900)}}
 /* le lecteur vit dans la zone qui défile : il suit sa carte sans être recouvert */
 function placerYT(){const c=cartes[cur];if(!c)return;const h=sc.clientHeight,v=$('yt'),lh=Math.min(innerWidth*.94,innerHeight*.66,820)*9/16;
-  const haut=Math.max(72,h*.38-lh/2);sc.style.setProperty('--vt',haut+'px');v.style.top=c.el.offsetTop+haut+'px'}
+  const haut=Math.max(72,h*(innerWidth<700?.28:.36)-lh/2);sc.style.setProperty('--vt',haut+'px');v.style.top=c.el.offsetTop+haut+'px';$('son').style.top=haut+lh+12+'px'}
 
 /* ---------- Fil ---------- */
-let cartes=[],cur=-1,q='',themes=[],resume='',fin=false,t0=0,temps=0,passes=[];
+let cartes=[],cur=-1,q='',themes=[],resume='',nuances=[],fin=false,t0=0,temps=0,passes=[];
 const sc=$('scroll'),liste=$('list');
 const oeil=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting&&e.intersectionRatio>.6){const i=cartes.findIndex(c=>c.el==e.target);if(i>=0&&i!=cur)activer(i)}},{root:sc,threshold:[.61]});
 const aime=t=>likes.some(x=>x.id==t.id);
@@ -314,7 +339,7 @@ function ajouter(t){const el=document.createElement('article');el.className='car
   <div class="info"><h2>${esc(t.titre)}</h2><p class="by">${esc(t.artiste)}, ${mmss(t.duree)}</p><p class="why">${esc(resume||`For “${q}”`)}</p>${lien?`<a href="${esc(lien)}" target="_blank" rel="noopener">Open on ${t.source=='youtube'?'YouTube':'Audius'}</a>`:''}</div>
   <div class="rail"><button type="button" data-a="like" aria-pressed="${aime(t)}"><span>${ic('heart')}</span><b>Like</b></button><button type="button" data-a="soft"><span>${ic('down')}</span><b>Softer</b></button><button type="button" data-a="hard"><span>${ic('up')}</span><b>Stronger</b></button><button type="button" data-a="no"><span>${ic('no')}</span><b>Not for me</b></button></div><div class="bar" role="slider" tabindex="0" aria-label="Position in the song" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><u></u><em></em></div>`;
   c.bar=el.querySelector('.bar');glisser(c);el.querySelector('img')?.addEventListener('error',e=>e.target.remove());
-  let tp=0,tm;el.querySelector('.tap').onclick=e=>{const n=performance.now();if(n-tp<290&&e.detail){clearTimeout(tm);tp=0;liker(c,true,e)}else{tp=n;tm=setTimeout(()=>lecteur.bascule(),e.detail?290:0)}};
+  let tp=0,tm;el.querySelector('.tap').onclick=e=>{const n=performance.now();if(n-rendu<400)return;/* ce toucher a rendu le son */if(n-tp<290&&e.detail){clearTimeout(tm);tp=0;liker(c,true,e)}else{tp=n;tm=setTimeout(()=>lecteur.bascule(),e.detail?290:0)}};
   el.querySelector('.rail').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a=='like')liker(c);else if(a=='no'){passes.push(nom(t));aller(1)}else if(a)nuancer(a=='soft'?'softer':'more intense')};
   liste.append(el);cartes.push(c);oeil.observe(el)}
 /* barre de lecture : toucher ou glisser pour changer de moment */
@@ -324,18 +349,22 @@ function sauter(c,s){const d=lecteur.temps(c.t)[1];if(!d||c!=cartes[cur])return;
   /* le lecteur met un instant à suivre : on garde la position choisie en attendant */
   c.vise=s;c.jusqua=performance.now()+900;montrer(c,s/d,s,d)}
 function glisser(c){const b=c.bar,bulle=b.children[2];
-  const ici=e=>{const r=b.getBoundingClientRect(),d=lecteur.temps(c.t)[1]||0,p=clamp((e.clientX-r.left-16)/(r.width-32));c.vise=p*d;montrer(c,p,c.vise,d);
+  const ici=e=>{const r=b.getBoundingClientRect(),d=lecteur.temps(c.t)[1]||0,p=clamp((e.clientX-r.left-16)/(r.width-32));c.vise=p*d;montrer(c,p,c.vise,d);$('feed').classList.add('seek');
     bulle.textContent=mmss(c.vise)+' / '+mmss(d);bulle.style.left=clamp(e.clientX-r.left,64,r.width-64)+'px'};
   b.onpointerdown=e=>{if(c!=cartes[cur]||e.button)return;c.tire=true;try{b.setPointerCapture(e.pointerId)}catch{}b.classList.add('on');ici(e)};
   b.onpointermove=e=>{if(c.tire)ici(e)};
-  b.onpointerup=e=>{if(!c.tire)return;ici(e);c.tire=false;b.classList.remove('on');sauter(c,c.vise)};
-  b.onpointercancel=()=>{c.tire=false;b.classList.remove('on')}}
-const contexte=()=>({q,vus:cartes.map(c=>c.t.id),deja:cartes.slice(-10).map(c=>nom(c.t)),aimes:likes.slice(0,6).map(nom),passes:passes.slice(-6)});
+  b.onpointerup=e=>{if(!c.tire)return;ici(e);c.tire=false;b.classList.remove('on');$('feed').classList.remove('seek');sauter(c,c.vise)};
+  b.onpointercancel=()=>{c.tire=false;$('feed').classList.remove('seek');b.classList.remove('on')}}
+const contexte=()=>({q,nuances,vus:cartes.map(c=>c.t.id),deja:cartes.slice(-10).map(c=>nom(c.t)),aimes:likes.slice(0,6).map(nom),passes:passes.slice(-6)});
 function suite(){if(attente||fin||cartes.length-cur>4)return;
   demander('suite',contexte(),r=>{if(r.erreur){toast(r.erreur);fin=true;return}fin=!r.titres.length;if(r.avis)toast(r.avis);if(r.resume)resume=r.resume;r.titres.forEach(ajouter)})}
-function nuancer(n){const garde=cur;toast(n=='softer'?'Looking for something softer…':'Looking for something stronger…');fin=false;
-  for(const c of cartes.splice(garde+1)){oeil.unobserve(c.el);c.el.remove()}
-  demander('suite',{...contexte(),nuance:n},r=>{if(r.erreur||!r.titres.length){toast(r.erreur||'Nothing found that way.');return}if(r.themes.length)themes=r.themes;if(r.resume)resume=r.resume;const veut=cur==garde;r.titres.forEach(ajouter);if(veut)aller(1)})}
+function nuancer(n,voix){if(cur<0)return;const depart=cur;toast(voix?'Got it, one moment…':`Looking for: ${n}…`);
+  demander('suite',{...contexte(),nuance:n,...(voix||{})},r=>{if(r.erreur||!r.titres.length){toast(r.erreur||'Nothing found that way. Try other words.');return}
+    if(r.nuance){nuances=[...nuances,r.nuance].slice(-5);if(voix)toast('Now playing: '+r.nuance)}
+    fin=false;if(r.themes.length)themes=r.themes;if(r.resume)resume=r.resume;if(r.avis)toast(r.avis);
+    /* les morceaux déjà prévus laissent la place aux nouveaux */
+    for(const c of cartes.splice(cur+1)){oeil.unobserve(c.el);c.el.remove()}
+    const suivre=cur==depart;r.titres.forEach(ajouter);if(suivre)aller(1)})}
 function activer(i){const av=cartes[cur];if(av&&i>cur&&performance.now()-t0<5000&&!aime(av.t))passes.push(nom(av.t));
   cur=i;t0=performance.now();const c=cartes[i];
   cartes.forEach((x,j)=>{const cv=x.el.querySelector('canvas');if(Math.abs(j-i)<2)x.cv=cv;else{x.cv=null;if(cv.width>1)cv.width=cv.height=1}x.el.classList.remove('paused')});
@@ -346,10 +375,10 @@ function liker(c,seul,e){const deja=aime(c.t);if(e){const b=document.createEleme
   if(deja&&seul)return;likes=deja?likes.filter(x=>x.id!=c.t.id):[c.t,...likes];store.set('likes',likes);compter();marquer()}
 const marquer=()=>cartes.forEach(c=>c.el.querySelector('[data-a=like]').setAttribute('aria-pressed',aime(c.t)));
 
-function vider(){rates=0;lecteur.stop();cartes.forEach(c=>oeil.unobserve(c.el));cartes=[];cur=-1;fin=false;passes=[];sc.scrollTop=0}
+function vider(){rates=0;lecteur.stop();cartes.forEach(c=>oeil.unobserve(c.el));cartes=[];cur=-1;fin=false;passes=[];nuances=[];sc.scrollTop=0}
 function ouvrirFil(msg){vider();liste.innerHTML=`<div class="wait">${esc(msg)}</div>`;$('home').hidden=true;$('feed').hidden=false;sc.focus({preventScroll:true})}
 function lancer(texte,x){texte=(texte||'').trim();if(!texte&&!x){dire('Give me at least one word: a style, a mood, a moment.');$('q').focus();return}
-  ouvrirFil(x?'Listening back…':'Finding your songs…');$('q2').value=texte;
+  lecteur.amorcer();ouvrirFil(x?'Listening back…':'Finding your songs…');$('q2').value=texte;
   demander(x?'voix':'texte',x||{q:texte},r=>{if(r.erreur){accueil();dire(r.erreur);return}
     q=r.q;$('q').value=$('q2').value=q;resume=r.resume;themes=r.themes.length?r.themes:Object.keys(THEMES).filter(k=>k!='noel').sort(()=>Math.random()-.5).slice(0,3);
     liste.innerHTML='';if(r.avis)toast(r.avis);r.titres.forEach(ajouter)})}
@@ -362,23 +391,37 @@ addEventListener('resize',()=>{if(cur<0)return;placerYT();cartes[cur].el.scrollI
 /* ---------- Micro : enregistré puis transcrit par Groq, sinon par le navigateur ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let arretMicro=null;
 const dire=m=>$('say').textContent=m;
+const INVITE='Make it… more guitar, in French';
 const micro=on=>{$('mic').classList.toggle('on',on);$('micl').textContent=on?'Tap to finish':'Say it'};
-$('mic').onclick=async()=>{if(arretMicro){arretMicro();return}
+/* Écoute une phrase. fini reçoit {audio, mime} (transcrit par Groq) ou {texte} (reconnu par le navigateur). */
+async function ecouter({etat,message,fini,pendant=()=>{}}){if(arretMicro){arretMicro();return}
+  const relancer=joue;const reprendre=()=>{if(relancer&&!joue&&cur>=0)lecteur.bascule()};
   if(config.ia&&navigator.mediaDevices&&window.MediaRecorder){
-    let flux;try{flux=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){dire(e.name=='NotFoundError'?'No microphone found. Type your request.':'Microphone blocked. Allow it in your browser, or type.');return}
-    const m=new MediaRecorder(flux),bouts=[];let garde;m.ondataavailable=e=>bouts.push(e.data);
-    m.onstop=()=>{clearTimeout(garde);clearInterval(veille);son.close();flux.getTracks().forEach(t=>t.stop());arretMicro=null;micro(false);
-      const f=new FileReader;f.onload=()=>lancer('',{audio:f.result.split(',')[1],mime:m.mimeType||'audio/webm'});f.readAsDataURL(new Blob(bouts,{type:m.mimeType}))};
+    if(relancer)lecteur.bascule();
+    let flux;try{flux=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){reprendre();message(e.name=='NotFoundError'?'No microphone found. Type your request.':'Microphone blocked. Allow it in your browser, or type.');return}
+    const m=new MediaRecorder(flux),bouts=[];let garde,parle=false,muetDepuis=0;m.ondataavailable=e=>bouts.push(e.data);
+    m.onstop=()=>{clearTimeout(garde);clearInterval(veille);son.close();flux.getTracks().forEach(t=>t.stop());arretMicro=null;etat(false);reprendre();
+      const f=new FileReader;f.onload=()=>fini({audio:f.result.split(',')[1],mime:m.mimeType||'audio/webm'});f.readAsDataURL(new Blob(bouts,{type:m.mimeType}))};
     /* s'arrête seul après un silence */
-    const son=new AudioContext,an=son.createAnalyser(),d=new Uint8Array(an.fftSize);son.createMediaStreamSource(flux).connect(an);let parle=false,muetDepuis=0;
+    const son=new AudioContext,an=son.createAnalyser(),d=new Uint8Array(an.fftSize);son.createMediaStreamSource(flux).connect(an);
     const veille=setInterval(()=>{an.getByteTimeDomainData(d);const v=Math.max(...d)-128;if(v>14){parle=true;muetDepuis=0}else if(parle&&(muetDepuis+=100)>1500&&m.state=='recording')m.stop()},100);
-    garde=setTimeout(()=>m.state=='recording'&&m.stop(),12000);arretMicro=()=>m.state=='recording'&&m.stop();m.start();micro(true);dire('Speak now. Your feed starts when you finish.');return}
-  if(!SR){dire('This browser can’t listen without the Groq key. Type your request.');$('q').focus();return}
-  const r=new SR;r.lang=navigator.language||'en-US';r.interimResults=true;let txt='';arretMicro=()=>r.stop();
-  r.onresult=e=>{txt=[...e.results].map(x=>x[0].transcript).join(' ').trim();$('q').value=txt};
-  r.onerror=e=>dire(e.error=='not-allowed'?'Microphone blocked. Allow it in your browser, or type.':e.error=='no-speech'?'I didn’t hear anything. Try again?':'The microphone isn’t responding. Type your request.');
-  r.onend=()=>{arretMicro=null;micro(false);if(txt)lancer(txt)};
-  try{r.start();micro(true);dire('Speak now. Your feed starts when you finish.')}catch{arretMicro=null}};
+    garde=setTimeout(()=>m.state=='recording'&&m.stop(),12000);arretMicro=()=>m.state=='recording'&&m.stop();m.start();etat(true);return}
+  if(!SR){message('This browser can’t listen without the Groq key. Type your request.');return}
+  if(relancer)lecteur.bascule();
+  const r=new SR;r.lang=navigator.language||'en-US';r.interimResults=true;let texte='';arretMicro=()=>r.stop();
+  r.onresult=e=>{texte=[...e.results].map(x=>x[0].transcript).join(' ').trim();pendant(texte)};
+  r.onerror=e=>message(e.error=='not-allowed'?'Microphone blocked. Allow it in your browser, or type.':e.error=='no-speech'?'I didn’t hear anything. Try again?':'The microphone isn’t responding. Type your request.');
+  r.onend=()=>{arretMicro=null;etat(false);reprendre();if(texte)fini({texte})};
+  try{r.start();etat(true)}catch{arretMicro=null;reprendre()}}
+$('mic').onclick=()=>ecouter({etat:on=>{micro(on);if(on)dire('Speak now. Your feed starts when you finish.')},message:dire,pendant:t=>$('q').value=t,fini:x=>{lecteur.amorcer();x.texte?lancer(x.texte):lancer('',x)}});
+
+/* ---------- Préciser le fil en cours, à l'écrit ou à l'oral ---------- */
+$('adjm').onclick=()=>ecouter({etat:on=>{$('adj').classList.toggle('on',on);$('qa').placeholder=on?'Listening…':INVITE},message:toast,pendant:t=>$('qa').value=t,fini:x=>{$('qa').value='';nuancer(x.texte||'',x.texte?null:x)}});
+$('adj').onsubmit=e=>{e.preventDefault();const t=$('qa').value.trim();if(!t){$('qa').focus();return}$('qa').value='';$('qa').blur();nuancer(t)};
+$('adjc').innerHTML=['more guitar','in French','older songs','no vocals','sadder','more upbeat'].map(x=>`<button type="button">${x}</button>`).join('');
+/* pointerdown : la puce agit avant que le champ ne perde le focus et ne la masque */
+$('adjc').onpointerdown=e=>e.preventDefault();
+$('adjc').onclick=e=>{const b=e.target.closest('button');if(b){$('qa').blur();b.blur();nuancer(b.textContent)}};
 
 /* ---------- Mes titres ---------- */
 const compter=()=>document.querySelector('.lib span').textContent='My songs'+(likes.length?` (${likes.length})`:'');
@@ -388,22 +431,22 @@ document.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>{dessinerTitres
 $('libx').onclick=()=>$('lib').close();
 $('lib').onclick=e=>{if(e.target==$('lib'))return $('lib').close();const b=e.target.closest('button');if(!b)return;
   if(b.dataset.d){likes.splice(+b.dataset.d,1);store.set('likes',likes);compter();dessinerTitres();marquer()}
-  else if(b.dataset.p){$('lib').close();const i=+b.dataset.p;ouvrirFil('');liste.innerHTML='';attente=null;q='My songs';resume='A song you liked';themes=['pop','soul','jazz'];fin=true;$('q2').value='';[...likes.slice(i),...likes.slice(0,i)].forEach(ajouter)}};
+  else if(b.dataset.p){$('lib').close();const i=+b.dataset.p;ouvrirFil('');liste.innerHTML='';attente=null;q='Songs like the ones I liked';resume='A song you liked';themes=['pop','soul','jazz'];fin=true;$('q2').value='';[...likes.slice(i),...likes.slice(0,i)].forEach(ajouter)}};
 
 /* ---------- Commandes ---------- */
-$('back').innerHTML=ic('back');$('re').querySelector('button').innerHTML=ic('go');$('mute').innerHTML=ic('vol');$('libb').innerHTML=ic('heart');$('libx').innerHTML=ic('no');$('prec').innerHTML=$('suiv').innerHTML=ic('go');
+$('back').innerHTML=ic('back');$('re').querySelector('button').innerHTML=ic('go');$('mute').innerHTML=ic('vol');$('libb').innerHTML=ic('heart');$('libx').innerHTML=ic('no');$('adjm').innerHTML=ic('mic');$('adj').lastElementChild.innerHTML=ic('go');$('prec').innerHTML=$('suiv').innerHTML=ic('go');
 $('ideas').innerHTML=['Christmas music','Rainy day in bed','Running without stopping','Dinner with friends','90s hip-hop','Late-night coding'].map(x=>`<button type="button">${x}</button>`).join('');
 $('ideas').onclick=e=>{const b=e.target.closest('button');if(b)lancer(b.textContent)};
 $('ask').onsubmit=e=>{e.preventDefault();lancer($('q').value)};
 $('q').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();lancer($('q').value)}};
 $('re').onsubmit=e=>{e.preventDefault();$('q2').blur();if($('q2').value.trim())lancer($('q2').value)};
 $('back').onclick=accueil;$('prec').onclick=()=>aller(-1);$('suiv').onclick=()=>aller(1);
-$('mute').onclick=()=>{const m=lecteur.muet();$('mute').innerHTML=ic(m?'mut':'vol');$('mute').setAttribute('aria-label',m?'Unmute':'Mute')};
+$('mute').onclick=()=>{if(coupe&&!muet){rendreSon();return}const m=lecteur.muet();$('mute').innerHTML=ic(m?'mut':'vol');$('mute').setAttribute('aria-label',m?'Unmute':'Mute')};
 addEventListener('keydown',e=>{if($('feed').hidden||$('lib').open||e.target.closest('input,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
   if(k=='arrowdown'||k=='j')aller(1);else if(k=='arrowup'||k=='k')aller(-1);else if((k=='arrowright'||k=='arrowleft')&&cartes[cur]){const c=cartes[cur];sauter(c,(performance.now()<c.jusqua?c.vise:lecteur.temps(c.t)[0])+(k=='arrowright'?5:-5))}else if(k==' '&&!e.target.closest('button,a'))lecteur.bascule();else if(k=='l'&&cartes[cur])liker(cartes[cur]);else if(k=='m')$('mute').click();else return;e.preventDefault()});
 function noter(){$('src').textContent=config.youtube?(config.ia?'Full songs, played on YouTube and picked by AI to match your request.':'Full songs, played on YouTube. Add the Groq key so AI can understand moods.')
   :'Full songs by independent artists, played on Audius. Add the YouTube key for well-known songs'+(config.ia?'.':', and the Groq key for AI.')}
-compter();poster('streamlit:componentReady',{apiVersion:1});poster('streamlit:setFrameHeight',{height:innerHeight||800});
+$('qa').placeholder=INVITE;compter();poster('streamlit:componentReady',{apiVersion:1});poster('streamlit:setFrameHeight',{height:innerHeight||800});
 }
 '''
 

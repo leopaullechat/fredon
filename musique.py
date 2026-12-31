@@ -107,19 +107,21 @@ Réponds en JSON : {{"resume": str, "recherches": [str, str, str], "themes": [st
     }
 
 
-def _plan_simple(demande, nuance):
+def _plan_simple(demande, nuances):
     """Sans IA, la phrase elle-même sert de recherche : « musique de noël » trouve bien du Noël."""
     t = sans_accents(demande)
     themes = [k for k, mots in THEMES.items() if re.search(rf"\b({mots})", t)][:3]
-    base = f"{demande} {nuance}".strip()
+    base = " ".join([demande, *nuances[-3:]])
     return {"resume": "", "recherches": [base, f"{base} song", f"{base} official audio"], "themes": themes}
 
 
-def _plan(demande, cles, nuance="", aimes=(), passes=(), deja=()):
+def _plan(demande, cles, nuances=(), aimes=(), passes=(), deja=()):
     if cles.groq:
         lignes = []
-        if nuance:
-            lignes.append(f"Elle vient de demander quelque chose de « {nuance} », sans quitter son envie de départ.")
+        if nuances:
+            lignes.append("Précisions ajoutées ensuite, de la plus ancienne à la plus récente : " + " ; ".join(f"« {n} »" for n in nuances))
+            lignes.append("Garde l'envie de départ et applique toutes les précisions. Si deux se contredisent, la plus récente l'emporte. "
+                          "Les 3 recherches et le resume doivent refléter ces précisions.")
         if aimes:
             lignes.append("Elle a aimé : " + " ; ".join(aimes))
         if passes:
@@ -131,7 +133,7 @@ def _plan(demande, cles, nuance="", aimes=(), passes=(), deja=()):
             return _plan_ia(cles.groq, demande, "\n".join(lignes), date.today().isoformat())
         except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as e:
             print("Groq indisponible, recherche directe :", type(e).__name__)
-    return _plan_simple(demande, nuance)
+    return _plan_simple(demande, nuances)
 
 
 def _trier(demande, titres, cles):
@@ -287,7 +289,7 @@ def _servir(fil, cles):
             if t["id"] not in fil["vus"] and _cle_titre(t) not in fil["vus"]:
                 fil["vus"] |= {t["id"], _cle_titre(t)}
                 neufs.append(t)
-        fil["reserve"] += _trier(fil["q"], neufs, cles)
+        fil["reserve"] += _trier(" ; ".join([fil["q"], *fil["nuances"]]), neufs, cles)
         if len(fil["reserve"]) >= 3:
             break  # on garde les autres recherches pour la suite du fil
     envoi, fil["reserve"] = fil["reserve"][:PAR_ENVOI], fil["reserve"][PAR_ENVOI:]
@@ -305,22 +307,26 @@ def repondre(demande, fil, cles):
         q = _transcrire(demande["audio"], demande.get("mime", ""), cles) if genre == "voix" else str(demande.get("q", "")).strip()[:240]
         if not q:
             raise Souci("Give me at least one word.")
-        fil = {"q": q, "vus": set(), "reserve": [], "nuance": "", "plan": _copie(_plan(q, cles))}
+        fil = {"q": q, "vus": set(), "reserve": [], "nuances": [], "plan": _copie(_plan(q, cles))}
         r = _servir(fil, cles)
         if not r["titres"]:
             raise Souci(r["avis"] or "I found nothing for that. Try other words.")
         return fil, r
 
-    # suite du fil, éventuellement avec une nuance (« softer », « more intense »)
+    # suite du fil, éventuellement avec une précision libre (« softer », « more guitar », « in French »...)
+    nuance = str(demande.get("nuance", "")).strip()[:120]
+    if demande.get("audio"):
+        nuance = _transcrire(demande["audio"], demande.get("mime", ""), cles)[:120]
     q = str(demande.get("q", ""))[:240]
     if not fil or fil["q"] != q:  # la session du serveur a redémarré
-        fil = {"q": q, "vus": set(map(str, demande.get("vus", [])[-200:])), "reserve": [], "nuance": "", "plan": {"recherches": [], "resume": "", "themes": []}}
-    nuance = demande.get("nuance") if demande.get("nuance") in ("softer", "more intense") else ""
+        fil = {"q": q, "vus": set(map(str, demande.get("vus", [])[-200:])), "reserve": [],
+               "nuances": [str(n)[:120] for n in demande.get("nuances", [])[-5:]], "plan": {"recherches": [], "resume": "", "themes": []}}
     if nuance:
-        fil["nuance"], fil["reserve"], fil["plan"]["recherches"] = nuance, [], []
+        fil["nuances"] = [*fil["nuances"], nuance][-5:]
+        fil["reserve"], fil["plan"]["recherches"] = [], []
     if not fil["reserve"] and not fil["plan"]["recherches"]:
         aimes = tuple(str(x)[:80] for x in demande.get("aimes", [])[:6])
         passes = tuple(str(x)[:80] for x in demande.get("passes", [])[-6:])
         deja = tuple(str(x)[:80] for x in demande.get("deja", [])[-10:])
-        fil["plan"] = _copie(_plan(q, cles, fil["nuance"], aimes, passes, deja))
-    return fil, _servir(fil, cles)
+        fil["plan"] = _copie(_plan(q, cles, tuple(fil["nuances"]), aimes, passes, deja))
+    return fil, {**_servir(fil, cles), "nuance": nuance}
