@@ -21,25 +21,25 @@ DUREE_MIN, DUREE_MAX = 75, 720  # secondes : ni extraits, ni compilations d'une 
 
 # Ambiances visuelles connues de interface.py, avec les mots qui y mènent sans IA.
 THEMES = {
-    "noel": "noel|christmas|xmas|sapin|pere noel",
-    "lofi": "lofi|lo-fi|chill|revis|concentr|etudi|coder|travail",
-    "ambient": "ambient|dormir|sommeil|medit|zen|calme|relax",
-    "piano": "piano|triste|pluie|pleut|rupture|melancol|pleur",
+    "noel": "noel|christmas|holiday songs|xmas|sapin|pere noel",
+    "lofi": "lofi|lo-fi|chill|study|focus|coding|work|revis|concentr|etudi|coder|travail",
+    "ambient": "ambient|sleep|calm|dormir|sommeil|medit|zen|calme|relax",
+    "piano": "piano|sad|rain|breakup|heartbreak|triste|pluie|pleut|rupture|melancol|pleur",
     "classique": "classique|orchestr|opera|violon|symphon",
     "jazz": "jazz|blues|swing",
-    "bossa": "bossa|bresil|samba|plage|soleil",
-    "folk": "folk|acousti|guitare|country",
+    "bossa": "bossa|brazil|beach|sunny|dinner|bresil|samba|plage|soleil",
+    "folk": "folk|acoustic|guitar|acousti|guitare|country",
     "chanson": "chanson|variete|francais",
-    "soul": "soul|r&b|rnb|amour|romanti|sensuel",
-    "funk": "funk|groove|joyeu|bonne humeur",
-    "house": "house|disco|electro|soiree|fete|danser|nouvel an|reveillon",
+    "soul": "soul|love|romantic|r&b|rnb|amour|romanti|sensuel",
+    "funk": "funk|happy|good mood|groove|joyeu|bonne humeur",
+    "house": "house|party|dance|new year|disco|electro|soiree|fete|danser|nouvel an|reveillon",
     "techno": "techno|rave|trance",
-    "dnb": "drum|jungle|dnb|courir|sport|muscu",
+    "dnb": "drum|running|workout|gym|jungle|dnb|courir|sport|muscu",
     "rap": "rap|hip-hop|hip hop|trap|drill",
     "rock": "rock|punk|grunge",
-    "metal": "metal|colere|rage",
+    "metal": "metal|angry|anger|colere|rage",
     "pop": "pop|tube|hits",
-    "synth": "synth|retrowave|annees 80|nuit|route",
+    "synth": "synth|retrowave|annees 80|80s|night|driving|nuit|route",
     "reggae": "reggae|dub|ska",
     "afro": "afro|amapiano|coupe-decale",
     "latin": "latin|salsa|reggaeton|bachata|cumbia",
@@ -94,7 +94,7 @@ Réponds en JSON : {{"resume": str, "recherches": [str, str, str], "themes": [st
   Cite des styles, époques ou artistes précis. Jamais « playlist », « mix » ni « compilation ».
   Respecte tout ce qui est demandé : fête, langue, époque, artiste, humeur, et surtout ce qui est refusé.
   Exemple pour « musique de noël » : ["christmas songs classic official", "chansons de noël françaises", "christmas pop hits official"].
-- resume : ce que la personne va entendre, en français, 10 mots maximum, sans la tutoyer ni la vouvoyer.
+- resume : ce que la personne va entendre, toujours en anglais, 10 mots maximum.
 - themes : de 1 à 3 ambiances visuelles, uniquement parmi {", ".join(THEMES)}."""
     p = _groq_json(_cle, MODELE_COMPRENDRE, systeme, f"Envie : {demande}\n{contexte}")
     recherches = [str(x).strip()[:120] for x in p.get("recherches", []) if str(x).strip()][:3]
@@ -112,14 +112,14 @@ def _plan_simple(demande, nuance):
     t = sans_accents(demande)
     themes = [k for k, mots in THEMES.items() if re.search(rf"\b({mots})", t)][:3]
     base = f"{demande} {nuance}".strip()
-    return {"resume": "", "recherches": [base, f"{base} chanson", f"{base} official audio"], "themes": themes}
+    return {"resume": "", "recherches": [base, f"{base} song", f"{base} official audio"], "themes": themes}
 
 
 def _plan(demande, cles, nuance="", aimes=(), passes=(), deja=()):
     if cles.groq:
         lignes = []
         if nuance:
-            lignes.append(f"Elle vient de demander quelque chose de {nuance}, sans quitter son envie de départ.")
+            lignes.append(f"Elle vient de demander quelque chose de « {nuance} », sans quitter son envie de départ.")
         if aimes:
             lignes.append("Elle a aimé : " + " ; ".join(aimes))
         if passes:
@@ -155,20 +155,20 @@ def _trier(demande, titres, cles):
 
 def _transcrire(audio_b64, type_mime, cles):
     if not cles.groq:
-        raise Souci("La voix demande la clé Groq. Écrivez votre demande.")
+        raise Souci("Voice needs the Groq key. Type your request.")
     try:
         son = base64.b64decode(audio_b64)
         ext = "mp4" if "mp4" in type_mime else "ogg" if "ogg" in type_mime else "webm"
         r = requests.post(
             f"{GROQ}/audio/transcriptions", headers={"Authorization": f"Bearer {cles.groq}"},
             files={"file": (f"voix.{ext}", son, type_mime.split(";")[0])},
-            data={"model": MODELE_VOIX, "language": "fr", "temperature": "0"}, timeout=30)
+            data={"model": MODELE_VOIX, "temperature": "0"}, timeout=30)
         r.raise_for_status()
         texte = r.json().get("text", "").strip()
     except (requests.RequestException, ValueError):
-        raise Souci("Je n'ai pas réussi à vous comprendre. Réessayez ou écrivez.") from None
+        raise Souci("I couldn't make that out. Try again or type.") from None
     if not texte:
-        raise Souci("Je n'ai rien entendu. Réessayez ?")
+        raise Souci("I didn't hear anything. Try again?")
     return texte[:240]
 
 
@@ -200,9 +200,9 @@ def _youtube(_cle, recherche):
         except (ValueError, KeyError, IndexError):
             raison = str(r.status_code)
         raise Souci({
-            "quotaExceeded": "Le quota YouTube gratuit du jour est épuisé.",
-            "accessNotConfigured": "La clé YouTube existe, mais « YouTube Data API v3 » n'est pas activée dans Google Cloud.",
-        }.get(raison, f"YouTube a refusé la clé ou la recherche ({raison})."))
+            "quotaExceeded": "Today's free YouTube quota is used up.",
+            "accessNotConfigured": "The YouTube key exists, but 'YouTube Data API v3' isn't enabled in Google Cloud.",
+        }.get(raison, f"YouTube rejected the key or the search ({raison})."))
     ids = [x["id"]["videoId"] for x in r.json().get("items", []) if x.get("id", {}).get("videoId")]
     if not ids:
         return []
@@ -247,7 +247,7 @@ def _audius(recherche):
 
 
 MOTS_VIDES = set("je j ai envie veux voudrais ecouter musique musiques chanson chansons de du des la le les un une pour mais et avec que "
-                 "dans moi mon ma mes en sur official audio quelque chose me suis d l the songs song hits classic".split())
+                 "dans moi mon ma mes en sur official audio i want to listen some music for the a and with my in quelque chose me suis d l the songs song hits classic".split())
 
 
 def _chercher(recherche, cles):
@@ -257,9 +257,9 @@ def _chercher(recherche, cles):
         try:
             return _youtube(cles.youtube, recherche), ""
         except Souci as e:
-            avis = f"{e} Je passe sur Audius en attendant."
+            avis = f"{e} Switching to Audius for now."
         except requests.RequestException:
-            avis = "YouTube ne répond pas. Je passe sur Audius en attendant."
+            avis = "YouTube is not responding. Switching to Audius for now."
     try:
         titres = _audius(recherche)
         if not titres:  # Audius comprend mal les phrases : on réessaie avec les mots qui comptent
@@ -268,7 +268,7 @@ def _chercher(recherche, cles):
                 titres = titres or (_audius(essai) if essai else [])
         return titres, avis
     except (requests.RequestException, ValueError, KeyError, TypeError):
-        raise Souci(avis or "Le catalogue musical ne répond pas. Réessayez dans un instant.") from None
+        raise Souci(avis or "The music catalogue is not responding. Try again in a moment.") from None
 
 
 # ---------------------------------------------------------------- Le fil
@@ -304,18 +304,18 @@ def repondre(demande, fil, cles):
     if genre in ("texte", "voix"):
         q = _transcrire(demande["audio"], demande.get("mime", ""), cles) if genre == "voix" else str(demande.get("q", "")).strip()[:240]
         if not q:
-            raise Souci("Dites-moi au moins un mot.")
+            raise Souci("Give me at least one word.")
         fil = {"q": q, "vus": set(), "reserve": [], "nuance": "", "plan": _copie(_plan(q, cles))}
         r = _servir(fil, cles)
         if not r["titres"]:
-            raise Souci(r["avis"] or "Je n'ai rien trouvé pour cette demande. Essayez avec d'autres mots.")
+            raise Souci(r["avis"] or "I found nothing for that. Try other words.")
         return fil, r
 
-    # suite du fil, éventuellement avec une nuance (« plus doux », « plus intense »)
+    # suite du fil, éventuellement avec une nuance (« softer », « more intense »)
     q = str(demande.get("q", ""))[:240]
     if not fil or fil["q"] != q:  # la session du serveur a redémarré
         fil = {"q": q, "vus": set(map(str, demande.get("vus", [])[-200:])), "reserve": [], "nuance": "", "plan": {"recherches": [], "resume": "", "themes": []}}
-    nuance = demande.get("nuance") if demande.get("nuance") in ("plus doux", "plus intense") else ""
+    nuance = demande.get("nuance") if demande.get("nuance") in ("softer", "more intense") else ""
     if nuance:
         fil["nuance"], fil["reserve"], fil["plan"]["recherches"] = nuance, [], []
     if not fil["reserve"] and not fil["plan"]["recherches"]:

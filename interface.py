@@ -6,7 +6,7 @@ from pathlib import Path
 FICHIERS = {}
 
 FICHIERS['index.html'] = r'''<!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Fredon</title>
@@ -18,7 +18,7 @@ FICHIERS['index.html'] = r'''<!DOCTYPE html>
 </head>
 <body>
 <main id="home">
-  <header><span class="logo">Fredon</span><button class="lib" type="button" data-lib><span>Mes titres</span></button></header>
+  <header><span class="logo">Fredon</span><button class="lib" type="button" data-lib><span>My songs</span></button></header>
   <button id="mic" type="button" aria-describedby="say">
     <svg viewBox="0 0 400 400" aria-hidden="true">
       <circle class="r r1" cx="200" cy="200" r="196" fill="#ff7c55"/>
@@ -35,30 +35,30 @@ FICHIERS['index.html'] = r'''<!DOCTYPE html>
         <rect x="124" y="100" width="152" height="24" rx="12" fill="#220a1c"/><rect x="132" y="105" width="66" height="6" rx="3" fill="#7d4a70"/>
         <path d="M162 172h76l-6 24h-64z" fill="#ff5a36"/>
       </g></g>
-    </svg><b id="micl">Dites-le</b>
+    </svg><b id="micl">Say it</b>
   </button>
   <form class="ask" id="ask">
-    <h1>Vous avez envie d’écouter quoi ?</h1>
+    <h1>What do you feel like hearing?</h1>
     <div class="box">
-      <label class="sr" for="q">Style de musique ou humeur</label>
-      <textarea id="q" maxlength="240" placeholder="Un style, une humeur, un moment…" enterkeyhint="go"></textarea>
-      <div><span id="say" role="status">Écrivez, ou touchez le micro.</span><button class="go">Lancer</button></div>
+      <label class="sr" for="q">Music style or mood</label>
+      <textarea id="q" maxlength="240" placeholder="A style, a mood, a moment…" enterkeyhint="go"></textarea>
+      <div><span id="say" role="status">Type, or tap the mic.</span><button class="go">Play</button></div>
     </div>
     <div class="ideas" id="ideas"></div>
   </form>
   <p id="src"></p>
 </main>
 
-<section id="feed" hidden aria-label="Pour toi">
+<section id="feed" hidden aria-label="For you">
   <div id="top">
-    <button type="button" id="back" aria-label="Retour à l’accueil"></button>
-    <form id="re"><label class="sr" for="q2">Modifier la demande</label><input id="q2" maxlength="240" enterkeyhint="go"><button aria-label="Relancer le fil"></button></form>
-    <span style="display:flex;gap:8px;flex:none"><button type="button" id="mute" aria-label="Couper le son"></button><button type="button" id="libb" data-lib aria-label="Mes titres"></button></span>
+    <button type="button" id="back" aria-label="Back to home"></button>
+    <form id="re"><label class="sr" for="q2">Edit your request</label><input id="q2" maxlength="240" enterkeyhint="go"><button aria-label="Restart the feed"></button></form>
+    <span style="display:flex;gap:8px;flex:none"><button type="button" id="mute" aria-label="Mute"></button><button type="button" id="libb" data-lib aria-label="My songs"></button></span>
   </div>
-  <div id="scroll" tabindex="0" aria-label="Fil de morceaux"><div id="list"></div><div id="yt" hidden><div id="ytin"></div></div></div>
-  <div class="saut"><button type="button" id="prec" aria-label="Morceau précédent"></button><button type="button" id="suiv" aria-label="Morceau suivant"></button></div>
+  <div id="scroll" tabindex="0" aria-label="Song feed"><div id="list"></div><div id="yt" hidden><div id="ytin"></div></div></div>
+  <div class="saut"><button type="button" id="prec" aria-label="Previous song"></button><button type="button" id="suiv" aria-label="Next song"></button></div>
 </section>
-<dialog id="lib" aria-labelledby="lh"><header><h2 id="lh">Mes titres</h2><button type="button" id="libx" aria-label="Fermer"></button></header><div id="libc"></div></dialog>
+<dialog id="lib" aria-labelledby="lh"><header><h2 id="lh">My songs</h2><button type="button" id="libx" aria-label="Close"></button></header><div id="libc"></div></dialog>
 <div id="toast" role="status"></div>
 <script src="affiches.js"></script>
 <script src="app.js"></script>
@@ -247,7 +247,7 @@ let config={youtube:false,ia:false},attente=null,minuteur;
 const poster=(type,x)=>window.parent.postMessage({isStreamlitMessage:true,type,...x},'*');
 function demander(genre,x,surReponse){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   attente={id,genre,surReponse};clearTimeout(minuteur);
-  minuteur=setTimeout(()=>recevoir({id,erreur:'Le serveur met trop de temps à répondre. Réessayez.'}),75000);
+  minuteur=setTimeout(()=>recevoir({id,erreur:'The server is taking too long. Please try again.'}),75000);
   poster('streamlit:setComponentValue',{dataType:'json',value:{id,genre,...x}})}
 function recevoir(r){if(!r||!attente||r.id!==attente.id)return;clearTimeout(minuteur);const a=attente;attente=null;a.surReponse(r)}
 addEventListener('message',e=>{if(e.source!==window.parent||e.data?.type!=='streamlit:render')return;
@@ -269,10 +269,10 @@ const lecteur={
     if(t.source=='audius'){$('yt').hidden=true;yt?.stopVideo?.();audio.src=t.son;audio.muted=muet;
       try{await audio.play()}catch(e){if(j==jeton&&e.name!='AbortError')etatLecture(false,e.name!='NotAllowedError')}return}
     placerYT();$('yt').hidden=false;
-    try{await chargerYT()}catch{if(j==jeton){toast('Le lecteur YouTube est bloqué par votre réseau ou une extension.');etatLecture(false)}return}
+    try{await chargerYT()}catch{if(j==jeton){toast('The YouTube player is blocked by your network or an extension.');etatLecture(false)}return}
     if(j!=jeton)return;
     if(yt?.loadVideoById)yt.loadVideoById(t.id);
-    else if(!yt)yt=new YT.Player('ytin',{videoId:t.id,playerVars:{autoplay:1,playsinline:1,rel:0,origin:location.origin,hl:'fr'},events:{
+    else if(!yt)yt=new YT.Player('ytin',{videoId:t.id,playerVars:{autoplay:1,playsinline:1,rel:0,origin:location.origin,hl:'en'},events:{
       onReady:()=>{if(muet)yt.mute();const c=cartes[cur];if(c?.t.source=='youtube'&&c.t.id!=t.id)yt.loadVideoById(c.t.id);else yt.playVideo()},
       onStateChange:e=>{if(cartes[cur]?.t.source!='youtube')return;if(e.data==1)etatLecture(true);else if(e.data==2)etatLecture(false);else if(e.data==0)aller(1)},
       onAutoplayBlocked:()=>etatLecture(false),
@@ -288,7 +288,7 @@ audio.onended=()=>aller(1);audio.onerror=()=>{if(cartes[cur]?.t.source=='audius'
 let rates=0;audio.onplaying=()=>etatLecture(true);
 function etatLecture(oui,casse){joue=oui;const c=cartes[cur];if(!c)return;c.el.classList.toggle('paused',!oui&&!casse);
   if(oui)rates=0;
-  if(casse){if(++rates>4){c.el.classList.add('paused');toast('Aucun morceau ne se lance. Vérifiez votre connexion ou votre bloqueur de publicités.');return}toast('Ce morceau n’est pas disponible ici, au suivant.');setTimeout(()=>cartes[cur]==c&&aller(1),900)}}
+  if(casse){if(++rates>4){c.el.classList.add('paused');toast('No song will start. Check your connection or your ad blocker.');return}toast('This song isn’t available here, skipping.');setTimeout(()=>cartes[cur]==c&&aller(1),900)}}
 /* le lecteur vit dans la zone qui défile : il suit sa carte sans être recouvert */
 function placerYT(){const c=cartes[cur];if(!c)return;const h=sc.clientHeight,v=$('yt'),lh=Math.min(innerWidth*.94,innerHeight*.66,820)*9/16;
   const haut=Math.max(72,h*.38-lh/2);sc.style.setProperty('--vt',haut+'px');v.style.top=c.el.offsetTop+haut+'px'}
@@ -304,33 +304,33 @@ function ajouter(t){const el=document.createElement('article');el.className='car
   const n=cartes.length,k=themes.length>1&&n%2?themes[1+(n>>1)%(themes.length-1)]:themes[0],c={t,el,graine:g%97,theme:THEMES[k]};
   c.theme.c.forEach((x,i)=>el.style.setProperty('--c'+i,x));
   const im=https(t.image),lien=https(t.lien);
-  el.innerHTML=`<canvas aria-hidden="true"></canvas>${im?`<img class="${t.source=='youtube'?'video':'cover'}" alt="" src="${esc(im)}">`:''}<button class="tap" type="button" aria-label="Lecture ou pause"></button><div class="pp">${ic('play')}</div>
-  <div class="info"><h2>${esc(t.titre)}</h2><p class="by">${esc(t.artiste)}, ${mmss(t.duree)}</p><p class="why">${esc(resume||`Pour « ${q} »`)}</p>${lien?`<a href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir sur ${t.source=='youtube'?'YouTube':'Audius'}</a>`:''}</div>
-  <div class="rail"><button type="button" data-a="like" aria-pressed="${aime(t)}"><span>${ic('heart')}</span><b>J’aime</b></button><button type="button" data-a="soft"><span>${ic('down')}</span><b>Plus doux</b></button><button type="button" data-a="hard"><span>${ic('up')}</span><b>Plus intense</b></button><button type="button" data-a="no"><span>${ic('no')}</span><b>Pas pour moi</b></button></div><div class="bar"><i></i></div>`;
+  el.innerHTML=`<canvas aria-hidden="true"></canvas>${im?`<img class="${t.source=='youtube'?'video':'cover'}" alt="" src="${esc(im)}">`:''}<button class="tap" type="button" aria-label="Play or pause"></button><div class="pp">${ic('play')}</div>
+  <div class="info"><h2>${esc(t.titre)}</h2><p class="by">${esc(t.artiste)}, ${mmss(t.duree)}</p><p class="why">${esc(resume||`For “${q}”`)}</p>${lien?`<a href="${esc(lien)}" target="_blank" rel="noopener">Open on ${t.source=='youtube'?'YouTube':'Audius'}</a>`:''}</div>
+  <div class="rail"><button type="button" data-a="like" aria-pressed="${aime(t)}"><span>${ic('heart')}</span><b>Like</b></button><button type="button" data-a="soft"><span>${ic('down')}</span><b>Softer</b></button><button type="button" data-a="hard"><span>${ic('up')}</span><b>Stronger</b></button><button type="button" data-a="no"><span>${ic('no')}</span><b>Not for me</b></button></div><div class="bar"><i></i></div>`;
   c.bar=el.querySelector('.bar i');el.querySelector('img')?.addEventListener('error',e=>e.target.remove());
   let tp=0,tm;el.querySelector('.tap').onclick=e=>{const n=performance.now();if(n-tp<290&&e.detail){clearTimeout(tm);tp=0;liker(c,true,e)}else{tp=n;tm=setTimeout(()=>lecteur.bascule(),e.detail?290:0)}};
-  el.querySelector('.rail').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a=='like')liker(c);else if(a=='no'){passes.push(nom(t));aller(1)}else if(a)nuancer(a=='soft'?'plus doux':'plus intense')};
+  el.querySelector('.rail').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(a=='like')liker(c);else if(a=='no'){passes.push(nom(t));aller(1)}else if(a)nuancer(a=='soft'?'softer':'more intense')};
   liste.append(el);cartes.push(c);oeil.observe(el)}
 const contexte=()=>({q,vus:cartes.map(c=>c.t.id),deja:cartes.slice(-10).map(c=>nom(c.t)),aimes:likes.slice(0,6).map(nom),passes:passes.slice(-6)});
 function suite(){if(attente||fin||cartes.length-cur>4)return;
   demander('suite',contexte(),r=>{if(r.erreur){toast(r.erreur);fin=true;return}fin=!r.titres.length;if(r.avis)toast(r.avis);if(r.resume)resume=r.resume;r.titres.forEach(ajouter)})}
-function nuancer(n){const garde=cur;toast(n=='plus doux'?'Je cherche plus doux…':'Je cherche plus intense…');fin=false;
+function nuancer(n){const garde=cur;toast(n=='softer'?'Looking for something softer…':'Looking for something stronger…');fin=false;
   for(const c of cartes.splice(garde+1)){oeil.unobserve(c.el);c.el.remove()}
-  demander('suite',{...contexte(),nuance:n},r=>{if(r.erreur||!r.titres.length){toast(r.erreur||'Rien trouvé dans ce sens.');return}if(r.themes.length)themes=r.themes;if(r.resume)resume=r.resume;const veut=cur==garde;r.titres.forEach(ajouter);if(veut)aller(1)})}
+  demander('suite',{...contexte(),nuance:n},r=>{if(r.erreur||!r.titres.length){toast(r.erreur||'Nothing found that way.');return}if(r.themes.length)themes=r.themes;if(r.resume)resume=r.resume;const veut=cur==garde;r.titres.forEach(ajouter);if(veut)aller(1)})}
 function activer(i){const av=cartes[cur];if(av&&i>cur&&performance.now()-t0<5000&&!aime(av.t))passes.push(nom(av.t));
   cur=i;t0=performance.now();const c=cartes[i];
   cartes.forEach((x,j)=>{const cv=x.el.querySelector('canvas');if(Math.abs(j-i)<2)x.cv=cv;else{x.cv=null;if(cv.width>1)cv.width=cv.height=1}x.el.classList.remove('paused')});
   requestAnimationFrame(()=>cartes.forEach(x=>(x!=c||calme)&&x.cv&&peindre(x,2,.2)));
   placerYT();lecteur.lancer(c.t);suite()}
-function aller(d){const c=cartes[cur+d];if(c)c.el.scrollIntoView({behavior:calme?'auto':'smooth'});else if(d>0){toast(fin?'C’est tout pour cette demande. Changez un mot en haut pour repartir.':'La suite arrive…');suite()}}
+function aller(d){const c=cartes[cur+d];if(c)c.el.scrollIntoView({behavior:calme?'auto':'smooth'});else if(d>0){toast(fin?'That’s all for this request. Change a word at the top to start again.':'More on the way…');suite()}}
 function liker(c,seul,e){const deja=aime(c.t);if(e){const b=document.createElement('div'),r=c.el.getBoundingClientRect();b.className='burst';b.innerHTML=ic('heart');b.style.left=e.clientX-r.left+'px';b.style.top=e.clientY-r.top+'px';c.el.append(b);setTimeout(()=>b.remove(),850)}
   if(deja&&seul)return;likes=deja?likes.filter(x=>x.id!=c.t.id):[c.t,...likes];store.set('likes',likes);compter();marquer()}
 const marquer=()=>cartes.forEach(c=>c.el.querySelector('[data-a=like]').setAttribute('aria-pressed',aime(c.t)));
 
 function vider(){rates=0;lecteur.stop();cartes.forEach(c=>oeil.unobserve(c.el));cartes=[];cur=-1;fin=false;passes=[];sc.scrollTop=0}
 function ouvrirFil(msg){vider();liste.innerHTML=`<div class="wait">${esc(msg)}</div>`;$('home').hidden=true;$('feed').hidden=false;sc.focus({preventScroll:true})}
-function lancer(texte,x){texte=(texte||'').trim();if(!texte&&!x){dire('Dites-moi au moins un mot : un style, une humeur, un moment.');$('q').focus();return}
-  ouvrirFil(x?'Je vous écoute…':'Je cherche vos morceaux…');$('q2').value=texte;
+function lancer(texte,x){texte=(texte||'').trim();if(!texte&&!x){dire('Give me at least one word: a style, a mood, a moment.');$('q').focus();return}
+  ouvrirFil(x?'Listening back…':'Finding your songs…');$('q2').value=texte;
   demander(x?'voix':'texte',x||{q:texte},r=>{if(r.erreur){accueil();dire(r.erreur);return}
     q=r.q;$('q').value=$('q2').value=q;resume=r.resume;themes=r.themes.length?r.themes:Object.keys(THEMES).filter(k=>k!='noel').sort(()=>Math.random()-.5).slice(0,3);
     liste.innerHTML='';if(r.avis)toast(r.avis);r.titres.forEach(ajouter)})}
@@ -343,47 +343,47 @@ addEventListener('resize',()=>{if(cur<0)return;placerYT();cartes[cur].el.scrollI
 /* ---------- Micro : enregistré puis transcrit par Groq, sinon par le navigateur ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let arretMicro=null;
 const dire=m=>$('say').textContent=m;
-const micro=on=>{$('mic').classList.toggle('on',on);$('micl').textContent=on?'Touchez pour finir':'Dites-le'};
+const micro=on=>{$('mic').classList.toggle('on',on);$('micl').textContent=on?'Tap to finish':'Say it'};
 $('mic').onclick=async()=>{if(arretMicro){arretMicro();return}
   if(config.ia&&navigator.mediaDevices&&window.MediaRecorder){
-    let flux;try{flux=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){dire(e.name=='NotFoundError'?'Aucun micro détecté. Écrivez votre demande.':'Micro refusé. Autorisez-le dans votre navigateur, ou écrivez.');return}
+    let flux;try{flux=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){dire(e.name=='NotFoundError'?'No microphone found. Type your request.':'Microphone blocked. Allow it in your browser, or type.');return}
     const m=new MediaRecorder(flux),bouts=[];let garde;m.ondataavailable=e=>bouts.push(e.data);
     m.onstop=()=>{clearTimeout(garde);clearInterval(veille);son.close();flux.getTracks().forEach(t=>t.stop());arretMicro=null;micro(false);
       const f=new FileReader;f.onload=()=>lancer('',{audio:f.result.split(',')[1],mime:m.mimeType||'audio/webm'});f.readAsDataURL(new Blob(bouts,{type:m.mimeType}))};
     /* s'arrête seul après un silence */
     const son=new AudioContext,an=son.createAnalyser(),d=new Uint8Array(an.fftSize);son.createMediaStreamSource(flux).connect(an);let parle=false,muetDepuis=0;
     const veille=setInterval(()=>{an.getByteTimeDomainData(d);const v=Math.max(...d)-128;if(v>14){parle=true;muetDepuis=0}else if(parle&&(muetDepuis+=100)>1500&&m.state=='recording')m.stop()},100);
-    garde=setTimeout(()=>m.state=='recording'&&m.stop(),12000);arretMicro=()=>m.state=='recording'&&m.stop();m.start();micro(true);dire('Parlez, je lance le fil dès que vous avez fini.');return}
-  if(!SR){dire('Ce navigateur ne sait pas écouter sans la clé Groq. Écrivez votre demande.');$('q').focus();return}
-  const r=new SR;r.lang='fr-FR';r.interimResults=true;let txt='';arretMicro=()=>r.stop();
+    garde=setTimeout(()=>m.state=='recording'&&m.stop(),12000);arretMicro=()=>m.state=='recording'&&m.stop();m.start();micro(true);dire('Speak now. Your feed starts when you finish.');return}
+  if(!SR){dire('This browser can’t listen without the Groq key. Type your request.');$('q').focus();return}
+  const r=new SR;r.lang=navigator.language||'en-US';r.interimResults=true;let txt='';arretMicro=()=>r.stop();
   r.onresult=e=>{txt=[...e.results].map(x=>x[0].transcript).join(' ').trim();$('q').value=txt};
-  r.onerror=e=>dire(e.error=='not-allowed'?'Micro refusé. Autorisez-le dans votre navigateur, ou écrivez.':e.error=='no-speech'?'Je n’ai rien entendu. Réessayez ?':'Le micro ne répond pas. Écrivez votre demande.');
+  r.onerror=e=>dire(e.error=='not-allowed'?'Microphone blocked. Allow it in your browser, or type.':e.error=='no-speech'?'I didn’t hear anything. Try again?':'The microphone isn’t responding. Type your request.');
   r.onend=()=>{arretMicro=null;micro(false);if(txt)lancer(txt)};
-  try{r.start();micro(true);dire('Parlez, je lance le fil dès que vous avez fini.')}catch{arretMicro=null}};
+  try{r.start();micro(true);dire('Speak now. Your feed starts when you finish.')}catch{arretMicro=null}};
 
 /* ---------- Mes titres ---------- */
-const compter=()=>document.querySelector('.lib span').textContent='Mes titres'+(likes.length?` (${likes.length})`:'');
-function dessinerTitres(){$('libc').innerHTML=likes.length?`<ul>${likes.map((x,i)=>`<li><button type="button" data-p="${i}"><i style="background:#ffc9dc"></i><span><b>${esc(x.titre)}</b><small>${esc(x.artiste)}, ${mmss(x.duree)}</small></span></button><button type="button" data-d="${i}" aria-label="Retirer ${esc(x.titre)}">${ic('no')}</button></li>`).join('')}</ul>`:'<p>Rien pour l’instant. Touchez deux fois un morceau pour le garder ici.</p>';
+const compter=()=>document.querySelector('.lib span').textContent='My songs'+(likes.length?` (${likes.length})`:'');
+function dessinerTitres(){$('libc').innerHTML=likes.length?`<ul>${likes.map((x,i)=>`<li><button type="button" data-p="${i}"><i style="background:#ffc9dc"></i><span><b>${esc(x.titre)}</b><small>${esc(x.artiste)}, ${mmss(x.duree)}</small></span></button><button type="button" data-d="${i}" aria-label="Remove ${esc(x.titre)}">${ic('no')}</button></li>`).join('')}</ul>`:'<p>Nothing yet. Double-tap a song to keep it here.</p>';
   likes.forEach((x,i)=>{const u=https(x.image);if(u)$('libc').querySelector(`[data-p="${i}"] i`).style.background=`#ffc9dc center/cover url("${encodeURI(u).replace(/"/g,'%22')}")`})}
 document.querySelectorAll('[data-lib]').forEach(b=>b.onclick=()=>{dessinerTitres();$('lib').showModal()});
 $('libx').onclick=()=>$('lib').close();
 $('lib').onclick=e=>{if(e.target==$('lib'))return $('lib').close();const b=e.target.closest('button');if(!b)return;
   if(b.dataset.d){likes.splice(+b.dataset.d,1);store.set('likes',likes);compter();dessinerTitres();marquer()}
-  else if(b.dataset.p){$('lib').close();const i=+b.dataset.p;ouvrirFil('');liste.innerHTML='';attente=null;q='Mes titres';resume='Un titre que vous avez aimé';themes=['pop','soul','jazz'];fin=true;$('q2').value='';[...likes.slice(i),...likes.slice(0,i)].forEach(ajouter)}};
+  else if(b.dataset.p){$('lib').close();const i=+b.dataset.p;ouvrirFil('');liste.innerHTML='';attente=null;q='My songs';resume='A song you liked';themes=['pop','soul','jazz'];fin=true;$('q2').value='';[...likes.slice(i),...likes.slice(0,i)].forEach(ajouter)}};
 
 /* ---------- Commandes ---------- */
 $('back').innerHTML=ic('back');$('re').querySelector('button').innerHTML=ic('go');$('mute').innerHTML=ic('vol');$('libb').innerHTML=ic('heart');$('libx').innerHTML=ic('no');$('prec').innerHTML=$('suiv').innerHTML=ic('go');
-$('ideas').innerHTML=['Musique de Noël','Il pleut et je reste au lit','Courir sans m’arrêter','Dîner entre amis','Rap français des années 90','Coder tard la nuit'].map(x=>`<button type="button">${x}</button>`).join('');
+$('ideas').innerHTML=['Christmas music','Rainy day in bed','Running without stopping','Dinner with friends','90s hip-hop','Late-night coding'].map(x=>`<button type="button">${x}</button>`).join('');
 $('ideas').onclick=e=>{const b=e.target.closest('button');if(b)lancer(b.textContent)};
 $('ask').onsubmit=e=>{e.preventDefault();lancer($('q').value)};
 $('q').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();lancer($('q').value)}};
 $('re').onsubmit=e=>{e.preventDefault();$('q2').blur();if($('q2').value.trim())lancer($('q2').value)};
 $('back').onclick=accueil;$('prec').onclick=()=>aller(-1);$('suiv').onclick=()=>aller(1);
-$('mute').onclick=()=>{const m=lecteur.muet();$('mute').innerHTML=ic(m?'mut':'vol');$('mute').setAttribute('aria-label',m?'Remettre le son':'Couper le son')};
+$('mute').onclick=()=>{const m=lecteur.muet();$('mute').innerHTML=ic(m?'mut':'vol');$('mute').setAttribute('aria-label',m?'Unmute':'Mute')};
 addEventListener('keydown',e=>{if($('feed').hidden||$('lib').open||e.target.closest('input,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
   if(k=='arrowdown'||k=='j')aller(1);else if(k=='arrowup'||k=='k')aller(-1);else if(k==' '&&!e.target.closest('button,a'))lecteur.bascule();else if(k=='l'&&cartes[cur])liker(cartes[cur]);else if(k=='m')$('mute').click();else return;e.preventDefault()});
-function noter(){$('src').textContent=config.youtube?(config.ia?'Morceaux entiers, lus sur YouTube et choisis par une IA selon votre demande.':'Morceaux entiers, lus sur YouTube. Ajoutez la clé Groq pour que l’IA comprenne les humeurs.')
-  :'Morceaux entiers d’artistes indépendants, lus sur Audius. Ajoutez la clé YouTube pour les titres connus'+(config.ia?'.':', et la clé Groq pour l’IA.')}
+function noter(){$('src').textContent=config.youtube?(config.ia?'Full songs, played on YouTube and picked by AI to match your request.':'Full songs, played on YouTube. Add the Groq key so AI can understand moods.')
+  :'Full songs by independent artists, played on Audius. Add the YouTube key for well-known songs'+(config.ia?'.':', and the Groq key for AI.')}
 compter();poster('streamlit:componentReady',{apiVersion:1});poster('streamlit:setFrameHeight',{height:innerHeight||800});
 }
 '''
